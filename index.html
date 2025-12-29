@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>SAT-Style Vocabulary Quiz (One Question at a Time)</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 20px;
+    background: #f5f5f5;
+  }
+  h1 {
+    text-align: center;
+  }
+  #quiz-container {
+    background: #ffffff;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    margin-top: 20px;
+  }
+  .question-text {
+    font-size: 1.1em;
+    margin-bottom: 15px;
+  }
+  .option {
+    display: block;
+    margin: 8px 0;
+    padding: 10px;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+    background: #fafafa;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .option:hover {
+    background: #f0f0f0;
+  }
+  .option.correct {
+    background: #d4edda;
+    border-color: #28a745;
+    color: #155724;
+  }
+  .option.incorrect {
+    background: #f8d7da;
+    border-color: #dc3545;
+    color: #721c24;
+  }
+  #feedback {
+    margin-top: 10px;
+    font-size: 0.95em;
+  }
+  #controls {
+    margin-top: 15px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  button {
+    padding: 8px 16px;
+    border-radius: 6px;
+    border: none;
+    cursor: pointer;
+    background: #007bff;
+    color: white;
+    font-size: 0.95em;
+  }
+  button:hover {
+    background: #0069d9;
+  }
+  button:disabled {
+    background: #cccccc;
+    cursor: default;
+  }
+  #score-summary {
+    margin-top: 20px;
+    padding: 15px;
+    background: #ffffff;
+    border-radius: 10px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    display: none;
+  }
+</style>
+</head>
+<body>
+
+<h1>SAT-Style Vocabulary Quiz</h1>
+<p>
+  One question at a time. Choose the best word that matches the definition.
+  If your answer is incorrect, you'll get feedback and can try again.
+  Only your first attempt on each question counts toward your final score.
+</p>
+
+<div id="quiz-container">
+  <div id="question-number"></div>
+  <div id="question-text" class="question-text"></div>
+  <div id="options-container"></div>
+  <div id="feedback"></div>
+  <div id="controls">
+    <button id="next-btn" disabled>Next Question</button>
+    <div id="progress"></div>
+  </div>
+</div>
+
+<div id="score-summary">
+  <h2>Quiz Complete</h2>
+  <p id="final-score"></p>
+</div>
+
+<script>
+// Full combined vocabulary list: original + added SAT words
+const vocab = [
+  ["Abstruse", "Difficult to understand; obscure."],
+  ["Acrimonious", "Bitter or angry in tone."],
+  ["Anathema", "Something or someone intensely disliked or loathed."],
+  ["Anfractuous", "Winding, twisting, full of intricate turns."],
+  ["Apocryphal", "Of doubtful authenticity, though widely circulated as true."],
+  ["Avarice", "Extreme greed for wealth or material gain."],
+  ["Avant-garde", "Innovative, experimental, and ahead of its time, especially in the arts."],
+  ["Axiomatic", "Self-evident; universally accepted as true."],
+  ["Bellicose", "Aggressive; inclined to fight."],
+  ["Cacophony", "A harsh, discordant mixture of sounds."],
+  ["Capricious", "Unpredictable; subject to sudden changes."],
+  ["Carpe diem", "Literally “seize the day”; live in the moment."],
+  ["Cassandra", "A person whose valid warnings are ignored."],
+  ["Circumvent", "To avoid or get around something, often cleverly."],
+  ["Clandestine", "Secretive and concealed, often for illicit purposes."],
+  ["Conflagration", "A large, destructive fire."],
+  ["Convivial", "Friendly, lively, and enjoyable, especially of social events."],
+  ["Corpulent", "Excessively fat; obese."],
+  ["Demagogue", "A leader who gains power by appealing to emotions and prejudices."],
+  ["Despot", "A ruler with absolute power, often cruel or oppressive."],
+  ["Discreet", "Careful and prudent in speech or actions; tactful."],
+  ["Discrepancy", "A difference or inconsistency between two things."],
+  ["Dour", "Stern, gloomy, or unyielding in manner."],
+  ["Ebullient", "Cheerful and full of energy."],
+  ["Ephemeral", "Lasting for a very short time; fleeting."],
+  ["Equanimity", "Calmness and composure, especially under stress."],
+  ["Erstwhile", "Former; in the past."],
+  ["Esoteric", "Intended for or understood by only a small, specialized group."],
+  ["Fastidious", "Extremely attentive to detail; hard to please."],
+  ["Fetid", "Foul-smelling; putrid."],
+  ["Fillip", "Something that stimulates or encourages; a boost."],
+  ["Fractured", "Broken, fragmented, or damaged."],
+  ["Funereal", "Mournful, gloomy, or solemn, like a funeral."],
+  ["Furtive", "Secretive, attempting to avoid notice or attention."],
+  ["Garrulous", "Excessively talkative, especially about trivial matters."],
+  ["Hyperbole", "Deliberate exaggeration for effect."],
+  ["Iconoclast", "One who attacks or challenges traditional beliefs or institutions."],
+  ["Ignominious", "Deserving or causing public disgrace or shame."],
+  ["Impetuous", "Acting quickly without thought; impulsive."],
+  ["Incontrovertible", "Impossible to dispute; unquestionable."],
+  ["Inimitable", "So unique or excellent that it cannot be imitated."],
+  ["Infamous", "Famous for a negative reason; notorious."],
+  ["Intransigent", "Unwilling to compromise; stubbornly inflexible."],
+  ["Irreverent", "Showing a lack of respect for things usually taken seriously."],
+  ["Laconic", "Using very few words; concise."],
+  ["Largesse", "Generous giving, often lavish."],
+  ["Lingua franca", "A common language used between speakers of different native languages."],
+  ["Lionize", "To treat someone as a celebrity."],
+  ["Lugubrious", "Excessively mournful or gloomy."],
+  ["Macabre", "Disturbing and horrifying, often involving death."],
+  ["Maelstrom", "A powerful whirlpool; a situation of turmoil or chaos."],
+  ["Malfeasance", "Wrongdoing, especially by a public official."],
+  ["Mendacious", "Lying; not truthful."],
+  ["Munificent", "Extremely generous."],
+  ["Neophyte", "A beginner or novice."],
+  ["Nihilism", "The belief that life is meaningless; rejection of moral principles."],
+  ["Non sequitur", "A statement that does not logically follow from the previous one."],
+  ["Obdurate", "Stubbornly refusing to change one’s opinion or course of action."],
+  ["Obfuscate", "To make something unclear or confusing."],
+  ["Obsequious", "Overly submissive or eager to please."],
+  ["Occam’s razor", "The principle that the simplest explanation is usually the best."],
+  ["Ostracize", "To exclude or banish from a group."],
+  ["Parsimonious", "Extremely frugal; stingy."],
+  ["Perfunctory", "Done with minimal effort or reflection; superficial."],
+  ["Pernicious", "Harmful in a subtle or gradual way."],
+  ["Pollyannaish", "Excessively optimistic or naive."],
+  ["Potentate", "A powerful ruler, especially one with absolute authority."],
+  ["Preternatural", "Beyond what is normal or natural; extraordinary."],
+  ["Prosaic", "Dull, unimaginative, lacking creativity."],
+  ["Pyrrhic victory", "A win that comes at such a great cost it feels like a loss."],
+  ["Quandary", "A state of uncertainty or confusion; a dilemma."],
+  ["Quixotic", "Idealistic but impractical."],
+  ["Rancor", "Deep, bitter resentment or ill will."],
+  ["Rebuke", "To sharply criticize or reprimand."],
+  ["Recalcitrant", "Stubbornly resistant to authority or control."],
+  ["Reprobate", "An unprincipled or morally corrupt person."],
+  ["Reticent", "Reserved; not revealing one’s thoughts easily."],
+  ["Sagacious", "Wise, shrewd, showing good judgment."],
+  ["Sacrosanct", "Regarded as too important or sacred to be interfered with."],
+  ["Schadenfreude", "Pleasure derived from another’s misfortune."],
+  ["Secular", "Not connected with religion; worldly."],
+  ["Soliloquy", "A speech given by a character alone on stage, revealing inner thoughts."],
+  ["Supplicant", "A person who humbly begs or petitions."],
+  ["Sycophant", "A person who flatters others for personal gain."],
+  ["Tragicomic", "Blending tragic and comic elements."],
+  ["Trepidation", "Fear or anxiety about something that may happen."],
+  ["Truculent", "Aggressively defiant; eager to fight."],
+  ["Ubiquitous", "Present or found everywhere."],
+  ["Vernacular", "Everyday language spoken by ordinary people."],
+  ["Votive", "Offered or dedicated in fulfillment of a vow."],
+  ["Vox populi", "The voice of the people; popular opinion."],
+  ["Zeitgeist", "The defining spirit or mood of a particular period."],
+  ["Zealot", "A fanatically committed person, especially to a cause."],
+  ["Zenith", "The highest point or peak."],
+  ["Zany", "Amusingly unconventional; whimsically eccentric."],
+  // Extra SAT-level words added earlier
+  ["Obfuscate", "To make something unclear or confusing."],
+  ["Prosaic", "Dull, unimaginative, lacking creativity."],
+  ["Reticent", "Reserved; not revealing one’s thoughts easily."],
+  ["Acrimonious", "Bitter or angry in tone."],
+  ["Bellicose", "Aggressive; inclined to fight."],
+  ["Capricious", "Unpredictable; subject to sudden changes."],
+  ["Demagogue", "A leader who gains power by appealing to emotions and prejudices."],
+  ["Ebullient", "Cheerful and full of energy."],
+  ["Furtive", "Secretive, attempting to avoid notice or attention."],
+  ["Impetuous", "Acting quickly without thought; impulsive."],
+  ["Laconic", "Using very few words; concise."],
+  ["Munificent", "Extremely generous."],
+  ["Obdurate", "Stubbornly refusing to change one’s opinion or course of action."],
+  ["Obsequious", "Overly submissive or eager to please."],
+  ["Quixotic", "Idealistic but impractical."],
+  ["Reprobate", "An unprincipled or morally corrupt person."],
+  ["Sycophant", "A person who flatters others for personal gain."],
+  ["Trepidation", "Fear or anxiety about something that may happen."]
+];
+
+// Remove exact duplicate [word, definition] pairs
+const uniqueMap = new Map();
+for (const [w, d] of vocab) {
+  if (!uniqueMap.has(w)) uniqueMap.set(w, d);
+}
+const uniqueVocab = Array.from(uniqueMap.entries()).map(([w, d]) => [w, d]);
+
+// Shuffle helper
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+// Quiz state
+let questionsOrder = shuffle([...Array(uniqueVocab.length).keys()]);
+let currentIndex = 0;
+let scoreFirstTry = 0;
+let firstAttemptFlags = Array(uniqueVocab.length).fill(null); // true/false for first attempt
+
+// DOM elements
+const questionNumberEl = document.getElementById("question-number");
+const questionTextEl = document.getElementById("question-text");
+const optionsContainerEl = document.getElementById("options-container");
+const feedbackEl = document.getElementById("feedback");
+const nextBtn = document.getElementById("next-btn");
+const progressEl = document.getElementById("progress");
+const scoreSummaryEl = document.getElementById("score-summary");
+const finalScoreEl = document.getElementById("final-score");
+
+function loadQuestion() {
+  if (currentIndex >= questionsOrder.length) {
+    endQuiz();
+    return;
+  }
+
+  nextBtn.disabled = true;
+  feedbackEl.textContent = "";
+
+  const qIdx = questionsOrder[currentIndex];
+  const [word, definition] = uniqueVocab[qIdx];
+
+  questionNumberEl.textContent = `Question ${currentIndex + 1} of ${questionsOrder.length}`;
+  questionTextEl.textContent = `Which word best matches this definition: ${definition}`;
+
+  // Build answer choices: correct + 3 random other words
+  const allWords = uniqueVocab.map(v => v[0]);
+  const distractors = shuffle(allWords.filter(w => w !== word)).slice(0, 3);
+  const choices = shuffle([word, ...distractors]);
+
+  optionsContainerEl.innerHTML = "";
+
+  choices.forEach((choice, i) => {
+    const optionDiv = document.createElement("div");
+    optionDiv.className = "option";
+    optionDiv.textContent = `${String.fromCharCode(65 + i)}. ${choice}`;
+
+    optionDiv.addEventListener("click", () => {
+      handleAnswer(optionDiv, word, choice, qIdx);
+    });
+
+    optionsContainerEl.appendChild(optionDiv);
+  });
+
+  progressEl.textContent = `Score so far: ${scoreFirstTry} correct on first try`;
+}
+
+function handleAnswer(optionElement, correctWord, selectedWord, qIdx) {
+  // If already answered correctly, don't change state
+  if (feedbackEl.dataset.locked === "true" && selectedWord === correctWord) {
+    return;
+  }
+
+  const options = optionsContainerEl.querySelectorAll(".option");
+  options.forEach(opt => {
+    opt.classList.remove("correct", "incorrect");
+  });
+
+  if (selectedWord === correctWord) {
+    optionElement.classList.add("correct");
+    feedbackEl.textContent = `Correct: “${correctWord}” means “${uniqueVocab.find(v => v[0] === correctWord)[1]}”`;
+    nextBtn.disabled = false;
+    feedbackEl.dataset.locked = "true";
+
+    // First-attempt scoring
+    if (firstAttemptFlags[qIdx] === null) {
+      firstAttemptFlags[qIdx] = true;
+      scoreFirstTry++;
+    }
+  } else {
+    optionElement.classList.add("incorrect");
+    feedbackEl.textContent = `"${selectedWord}" is also a word on your list, but it does not match this definition. Try again.`;
+    feedbackEl.dataset.locked = "false";
+
+    // Mark first attempt as incorrect if this is the first click on this question
+    if (firstAttemptFlags[qIdx] === null) {
+      firstAttemptFlags[qIdx] = false;
+    }
+  }
+
+  progressEl.textContent = `Score so far: ${scoreFirstTry} correct on first try`;
+}
+
+nextBtn.addEventListener("click", () => {
+  currentIndex++;
+  loadQuestion();
+});
+
+function endQuiz() {
+  document.getElementById("quiz-container").style.display = "none";
+  scoreSummaryEl.style.display = "block";
+
+  const totalQuestions = uniqueVocab.length;
+  const percent = ((scoreFirstTry / totalQuestions) * 100).toFixed(1);
+
+  finalScoreEl.textContent = `You answered ${scoreFirstTry} out of ${totalQuestions} correctly on your first try (${percent}%).`;
+}
+
+// Start quiz
+loadQuestion();
+</script>
+
+</body>
+</html>
